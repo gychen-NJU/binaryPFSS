@@ -1,0 +1,36 @@
+# meow-memory 记忆库（本工作区），误删不可恢复；不要提交
+.dsh-meow/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ipynb_checkpoints/
+
+# 参考材料的派生物 / 临时文件（原始 md、FITS 磁图保留在版本库中）
+input/mynote*
+input/mynote_extract/
+input/*.mht
+md/pages/
+md/verify/
+md/_verify_sub/
+md/fig/
+md/pages/
+md/*.html
+md/part_*.md
+md/build_merged.py
+
+# 运行产物（大小可变，不入库；复现命令见任务 README）
+runs/
+outputs/
+*.npz
+*.npy
+
+# 临时 / 编辑器
+*.swp
+.DS_Store

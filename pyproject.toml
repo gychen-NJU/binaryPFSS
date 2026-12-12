@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=64", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "binarypfss"
+version = "0.1.0"
+description = "Potential-field source-surface extrapolation for close binary stars"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "guo" }]
+keywords = ["astronomy", "stellar magnetism", "PFSS", "binary stars", "corona"]
+dependencies = [
+    "numpy>=1.20",
+    "scipy>=1.7",
+    "astropy>=4.3",
+    "matplotlib>=3.4",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=7"]
+
+[project.scripts]
+binarypfss-yy-gem = "binarypfss.examples.yy_gem:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
