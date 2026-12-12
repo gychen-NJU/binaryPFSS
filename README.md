@@ -73,7 +73,12 @@ cd /mn/stornext/u3/guoyinc/Documents/2026/binaryPFSS
 python -m pip install -e .          # 依赖 numpy / scipy / astropy / matplotlib
 ```
 
-若不想安装，也可直接 `PYTHONPATH=src python3 -m binarypfss.examples.yy_gem`。
+- **要求 pip ≥ 21.3**（可编辑安装需要 PEP 660）。本机 Anaconda 自带 pip 21.2.4 偏旧，
+  可先 `python -m pip install --upgrade pip`，或建独立环境：
+  `python -m venv .venv && . .venv/bin/activate && python -m pip install -e .`。
+- 不想安装也可以直接用 `PYTHONPATH=src`（仓库里所有复现命令都按这种方式验证过）。
+- 已验证：Python 3.9.7 + pip 26.0.1 的 venv 中 `pip install -e .` 成功，
+  `binarypfss-yy-gem --help` 可用，安装后的 `pytest tests` 14 项通过。
 
 ## 3. 快速开始
 
