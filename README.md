@@ -112,7 +112,7 @@ python -m binarypfss.examples --smoke                                      # 快
 
 ## 可视化
 
-接上例，把求解结果画成三维场线图（球面按 $B_r$ 上色，青色为连接两星的场线）：
+接上例，把求解结果画成三维场线图（球面按 $B_r$ 上色，青色=连接两星、蓝色=开放、橙色=闭合）：
 
 ```python
 from binarypfss.plots import Camera, render_scene

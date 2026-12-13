@@ -124,7 +124,7 @@ are installed with the package.
 ## Visualisation
 
 Continuing the example, render the solution as a 3-D field-line scene (spheres
-shaded by $B_r$, cyan lines connecting the two stars):
+shaded by $B_r$, cyan = connecting, blue = open, orange = closed):
 
 ```python
 from binarypfss.plots import Camera, render_scene

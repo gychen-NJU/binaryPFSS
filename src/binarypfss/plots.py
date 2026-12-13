@@ -25,7 +25,9 @@ from matplotlib.colors import Normalize, to_rgb  # noqa: E402
 
 __all__ = ["Camera", "plot_magnetogram_comparison", "render_scene"]
 
-_CONNECTING_COLOUR = "#2ed8c9"
+_CONNECTING_COLOUR = "#2ed8c9"   # cyan: star-to-star
+_OPEN_COLOUR = "#6fa8ff"        # blue: reaches the source surface
+_CLOSED_COLOUR = "#f2a541"      # orange: returns to the same star
 _DEFAULT_COLOUR = "#d8cb55"
 
 
@@ -167,7 +169,10 @@ def _visible_runs(sx, sy, depth, stars, camera: Camera, pad: float = 0.0):
 def render_scene(field, lines, outfile: str,
                  camera: Camera = Camera(),
                  connecting_colour: str = _CONNECTING_COLOUR,
+                 open_colour: str = _OPEN_COLOUR,
+                 closed_colour: str = _CLOSED_COLOUR,
                  default_colour: str = _DEFAULT_COLOUR,
+                 show_legend: bool = True,
                  line_width: float = 0.9,
                  alpha: float = 0.95,
                  figsize: Tuple[float, float] = (11.0, 8.5),
@@ -201,7 +206,14 @@ def render_scene(field, lines, outfile: str,
             if length < hide_short_lines:
                 continue
         sx, sy, depth = camera.project(line)
-        colour = connecting_colour if cls == "connecting" else default_colour
+        if cls == "connecting":
+            colour = connecting_colour
+        elif cls == "open":
+            colour = open_colour
+        elif cls == "closed":
+            colour = closed_colour
+        else:
+            colour = default_colour
         for sl, in_front in _visible_runs(sx, sy, depth, stars, camera):
             seg = np.column_stack([sx[sl], sy[sl]])
             if seg.shape[0] < 2:
@@ -236,6 +248,16 @@ def render_scene(field, lines, outfile: str,
                   origin="lower", interpolation="bilinear", zorder=5)
 
     draw(front, line_width, alpha)
+
+    if show_legend:
+        from matplotlib.lines import Line2D
+        handles = [
+            Line2D([0], [0], color=connecting_colour, lw=2.0, label="connecting"),
+            Line2D([0], [0], color=open_colour, lw=2.0, label="open"),
+            Line2D([0], [0], color=closed_colour, lw=2.0, label="closed"),
+        ]
+        ax.legend(handles=handles, loc="upper left", frameon=False,
+                  fontsize=10, labelcolor="white")
 
     # ----------------------------------------------------------------- limits
     if xlim is None:
