@@ -148,6 +148,19 @@ export_vts(field, "field.vts", spacing=0.1)   # covers [-R_ss, R_ss]^3 by defaul
 - a `.json` sidecar with the same metadata (grid, centres/radii, units, config)
   is written next to the `.vts` file.
 
+
+For an unstructured grid (`.vtu`) or the stellar surface maps, use
+`export_vtu` (default `spacing=0.1`):
+
+```python
+from binarypfss import export_vtu
+
+export_vtu(field, "field.vtu")   # also writes field_star_A_surface.vtp / field_star_B_surface.vtp
+```
+
+The surface `.vtp` files are spherical PolyData with `Br` point data, already
+centred and scaled to the stellar geometry.
+
 In ParaView, use `B` for streamlines, colour by `Br`, and place spheres at
 `star_centers` / `star_radii`.
 

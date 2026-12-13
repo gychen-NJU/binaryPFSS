@@ -133,6 +133,17 @@ export_vts(field, "field.vts", spacing=0.1)   # 默认覆盖 [-R_ss, R_ss]^3
 - 星内与源面外的点保留坐标、场值为 NaN 且 `mask = 0`，用 Threshold 过滤 `mask`（或 NaN）即可只显示解域；
 - 同目录自动生成同名 `.json` 元数据（网格、星心/半径、单位、配置）。
 
+
+需要非结构网格（`.vtu`）或星面磁图时用 `export_vtu`（默认 spacing 0.1）：
+
+```python
+from binarypfss import export_vtu
+
+export_vtu(field, "field.vtu")   # 同时写 field_star_A_surface.vtp、field_star_B_surface.vtp
+```
+
+星面 `.vtp` 是带 `Br` 点数据的球面 PolyData，中心与半径已按几何放置。
+
 ParaView 中可用 `B` 追踪 streamline、按 `Br` 上色；星体可用 Sphere source 按
 `star_centers` / `star_radii` 放置。
 
