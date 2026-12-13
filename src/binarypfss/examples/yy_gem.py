@@ -25,7 +25,7 @@ from ..field import PotentialField
 from ..geometry import BinaryGeometry, Star
 from ..magnetogram import SphericalMagnetogram
 from ..plots import Camera, render_scene
-from ..solver import ExtrapolationConfig, solve_two_center
+from ..solver import ExtrapolationConfig, solve
 from ..trace import trace_field_lines
 
 DEFAULT_STARS = (
@@ -56,6 +56,7 @@ def _save_lines(path: str, lines, starts, end_minus, end_plus, classes) -> None:
 
 
 def run(input_dir: str = "input", outdir: str = "runs/yygem",
+        method: str = "two_center",
         lmax: int = 12, lmax_regular: int = 6,
         n_phi: int = 56, n_theta: int = 28,
         n_source_phi: int = 24, n_source_theta: int = 12,
@@ -84,7 +85,7 @@ def run(input_dir: str = "input", outdir: str = "runs/yygem",
                                  n_phi=n_phi, n_theta=n_theta,
                                  n_source_phi=n_source_phi,
                                  n_source_theta=n_source_theta)
-    result = solve_two_center(geometry, config)
+    result = solve(geometry, config, method=method)
     field = PotentialField(result)
 
     lines = trace_field_lines(field, n_per_star=seeds_per_star, step=step,
@@ -94,6 +95,7 @@ def run(input_dir: str = "input", outdir: str = "runs/yygem",
         "started_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
         "runtime_seconds": None,
         "geometry": geometry.describe(),
+        "method": result.method,
         "config": config.to_dict(),
         "diagnostics": result.diagnostics,
         "map_reconstruction_rms": {k: v.reconstruction_rms()
@@ -145,6 +147,9 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input-dir", default="input")
     parser.add_argument("--outdir", default="runs/yygem")
+    parser.add_argument("--method", default="two_center",
+                        choices=["two_center", "origin"],
+                        help="two_center (default) or origin (comparison)")
     parser.add_argument("--lmax", type=int, default=12)
     parser.add_argument("--lmax-regular", type=int, default=6)
     parser.add_argument("--seeds-per-star", type=int, default=180)
@@ -156,6 +161,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--no-render", action="store_true")
     args = parser.parse_args(argv)
     summary = run(input_dir=args.input_dir, outdir=args.outdir,
+                  method=args.method,
                   lmax=args.lmax, lmax_regular=args.lmax_regular,
                   seeds_per_star=args.seeds_per_star, step=args.step,
                   max_steps=args.max_steps, render=not args.no_render,

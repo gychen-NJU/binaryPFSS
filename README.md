@@ -44,9 +44,9 @@ python -m pytest tests -q                                       # 14 passed
 ```python
 import numpy as np
 
-from binarypfss import BinaryGeometry, SphericalMagnetogram, Star
+from binarypfss import (BinaryGeometry, ExtrapolationConfig,
+                        SphericalMagnetogram, Star, solve)
 from binarypfss.field import PotentialField
-from binarypfss.solver import ExtrapolationConfig, solve_two_center
 
 # 星面网格（度）：纬度格点中心 x 经度格点中心
 lat = np.arange(-89.5, 90.0, 1.0)
@@ -74,7 +74,9 @@ geometry = BinaryGeometry(
            make_star("B", ( 1.0, 0.0, 0.0), 0.6, -300.0, -35.0)),
     source_surface_radius=4.0,
 )
-result = solve_two_center(geometry, ExtrapolationConfig(lmax=4, lmax_regular=3))
+result = solve(geometry, ExtrapolationConfig(lmax=4, lmax_regular=3))  # 默认双中心
+# 需要单中心展开（对照，仅 r > r_min 可信）时：
+# result = solve(geometry, result.config, method="origin")
 
 field = PotentialField(result)
 print(result.diagnostics["condition_number"])   # 条件数
@@ -90,6 +92,7 @@ FITS 文件也可用 `SphericalMagnetogram.from_fits(...)` 读取（可选）。
 | --- | --- |
 | 输入磁图 | 外部数组：`values` 为 `(n_lat, n_lon)` 的径向场（G，正值向外），配 `latitude_deg`/`longitude_deg` 格点中心；用 `SphericalMagnetogram(latitude_deg=..., longitude_deg=..., values=..., lmax=...)` 构造，内部拟合成球谐系数。FITS 可选（`from_fits`） |
 | 几何 | 星心与半径单位 $R_\odot$；源面须包住两星：$R_{ss}>\max_s(\lvert\mathbf c_s\rvert+R_s)$；自转轴默认平行 $z$，可用 `map_rotation_deg` 加经度偏移 |
+| 求解 | `solve(geometry, config)` 默认**双中心**方法；`solve(geometry, config, method="origin")` 切到单中心展开（仅外区可信） |
 | 求解参数 | `lmax`（外展开阶数）、`lmax_regular`（原点正则块阶数）、`n_phi/n_theta`（星面采样）、`n_source_phi/n_source_theta`（源面弱约束）、`svd_rtol`（截断阈值） |
 | 场求值 | `field.potential`、`field.field`、`field.field_spherical`、`field.inside_stars`、`field.region`、`field.divergence`、`field.curl_magnitude` |
 | 磁力线 | `trace_field_lines(field, n_per_star=180)` → `lines.counts()` / `lines.by_class("connecting")` |

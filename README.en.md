@@ -51,9 +51,9 @@ files needed), solves the potential field and evaluates one point.
 ```python
 import numpy as np
 
-from binarypfss import BinaryGeometry, SphericalMagnetogram, Star
+from binarypfss import (BinaryGeometry, ExtrapolationConfig,
+                        SphericalMagnetogram, Star, solve)
 from binarypfss.field import PotentialField
-from binarypfss.solver import ExtrapolationConfig, solve_two_center
 
 # Surface grid (degrees): cell-centred latitude x longitude
 lat = np.arange(-89.5, 90.0, 1.0)
@@ -81,7 +81,9 @@ geometry = BinaryGeometry(
            make_star("B", ( 1.0, 0.0, 0.0), 0.6, -300.0, -35.0)),
     source_surface_radius=4.0,
 )
-result = solve_two_center(geometry, ExtrapolationConfig(lmax=4, lmax_regular=3))
+result = solve(geometry, ExtrapolationConfig(lmax=4, lmax_regular=3))  # two-centre (default)
+# For the single-centre expansion (comparison, valid outside r_min only):
+# result = solve(geometry, result.config, method="origin")
 
 field = PotentialField(result)
 print(result.diagnostics["condition_number"])   # condition number
@@ -98,6 +100,7 @@ magnetograms; FITS files can also be read with
 | --- | --- |
 | Input maps | Your own arrays: `values` is `(n_lat, n_lon)` radial field (G, positive outward) with `latitude_deg`/`longitude_deg` cell centres, passed to `SphericalMagnetogram(latitude_deg=..., longitude_deg=..., values=..., lmax=...)`; it is fitted to spherical-harmonic coefficients internally. FITS files are optional (`from_fits`) |
 | Geometry | Centres and radii in $R_\odot$; the source surface must enclose both stars, $R_{ss}>\max_s(\lvert\mathbf c_s\rvert+R_s)$; rotation axes are parallel to $z$ by default (`map_rotation_deg` adds a longitude offset) |
+| Solver | `solve(geometry, config)` uses the **two-centre** method by default; `solve(geometry, config, method="origin")` switches to the single-centre expansion (outside `r_min` only) |
 | Solver options | `lmax`, `lmax_regular`, `n_phi/n_theta` (surface sampling), `n_source_phi/n_source_theta` (weak source-surface rows), `svd_rtol` |
 | Field | `field.potential`, `field.field`, `field.field_spherical`, `field.inside_stars`, `field.region`, `field.divergence`, `field.curl_magnitude` |
 | Field lines | `trace_field_lines(field, n_per_star=180)` → `lines.counts()` / `lines.by_class("connecting")` |

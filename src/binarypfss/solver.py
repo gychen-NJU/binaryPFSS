@@ -33,8 +33,8 @@ from .basis import ExteriorBasis, HarmonicBasis, RegularBasis
 from .geometry import BinaryGeometry
 from .harmonics import SolidHarmonics
 
-__all__ = ["ExtrapolationConfig", "ExtrapolationResult", "solve_two_center",
-           "solve_origin_expansion", "OriginExpansionBasis"]
+__all__ = ["ExtrapolationConfig", "ExtrapolationResult", "solve",
+           "solve_two_center", "solve_origin_expansion", "OriginExpansionBasis"]
 
 
 @dataclass
@@ -192,6 +192,35 @@ def _diagnostics(bases, coefficients, star_points, star_normals, star_data,
             psi += basis.potential(source_points) @ coeff
         out["source_potential_rms"] = float(np.sqrt(np.mean(np.abs(psi) ** 2)))
     return out
+
+
+def solve(geometry: BinaryGeometry,
+          config: ExtrapolationConfig = ExtrapolationConfig(),
+          method: str = "two_center") -> ExtrapolationResult:
+    """Solve the boundary-value problem with the requested method.
+
+    Parameters
+    ----------
+    geometry, config
+        As for :func:`solve_two_center`.
+    method : ``"two_center"`` or ``"origin"``
+        ``"two_center"`` (default) uses the two-centre local expansion plus the
+        origin regularisation block, i.e. the production method.
+        ``"origin"`` uses the single global expansion about the origin, whose
+        field is only reliable outside ``r_min`` (kept for comparison).
+
+    Examples
+    --------
+    >>> result = solve(geometry, ExtrapolationConfig(lmax=12))          # two-centre
+    >>> result = solve(geometry, ExtrapolationConfig(lmax=12), method="origin")
+    """
+    key = str(method).strip().lower().replace("-", "_")
+    if key in {"two_center", "two_centre", "two", "binary", "default"}:
+        return solve_two_center(geometry, config)
+    if key in {"origin", "single", "single_center", "single_centre", "global"}:
+        return solve_origin_expansion(geometry, config)
+    raise ValueError(
+        f"unknown method {method!r}; expected 'two_center' (default) or 'origin'")
 
 
 def solve_two_center(geometry: BinaryGeometry,

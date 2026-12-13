@@ -3,13 +3,16 @@
 from .geometry import BinaryGeometry, Star, gauss_legendre_latitudes, surface_sampling
 from .harmonics import SolidHarmonics
 from .magnetogram import SphericalMagnetogram
+from .solver import ExtrapolationConfig, solve
 
 __all__ = [
     "BinaryGeometry",
+    "ExtrapolationConfig",
     "Star",
     "SolidHarmonics",
     "SphericalMagnetogram",
     "gauss_legendre_latitudes",
+    "solve",
     "surface_sampling",
 ]
 
