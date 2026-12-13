@@ -15,13 +15,15 @@ from typing import Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 
+import os
+
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 from matplotlib.collections import LineCollection  # noqa: E402
 from matplotlib.colors import Normalize, to_rgb  # noqa: E402
 
-__all__ = ["Camera", "render_scene"]
+__all__ = ["Camera", "plot_magnetogram_comparison", "render_scene"]
 
 _CONNECTING_COLOUR = "#2ed8c9"
 _DEFAULT_COLOUR = "#d8cb55"
@@ -247,3 +249,97 @@ def render_scene(field, lines, outfile: str,
     fig.savefig(outfile, facecolor="black", dpi=dpi)
     plt.close(fig)
     return outfile
+
+
+def plot_magnetogram_comparison(magnetograms, outfile: str,
+                                names: Optional[Sequence[str]] = None,
+                                figsize=None, dpi: int = 300,
+                                cmap: str = "RdBu_r",
+                                percentile: float = 99.5) -> Dict[str, object]:
+    """Compare input magnetograms with their spherical-harmonic fits.
+
+    One row per star, three columns: input ``Br``, fitted ``Br`` and the
+    residual (input minus fit).  Input and fit share one symmetric colour
+    scale; the residual has its own symmetric scale.
+
+    Parameters
+    ----------
+    magnetograms : SphericalMagnetogram or sequence of them
+        Maps to compare (typically ``[star.magnetogram for star in stars]``).
+    outfile : str
+        Output PNG path (parent directories are created).
+    names : sequence of str, optional
+        Row labels (default: the magnetogram names).
+
+    Returns
+    -------
+    dict
+        ``{"figure": path, "stars": [{"name", "rms_G", "max_abs_G"}, ...]}``
+    """
+    if isinstance(magnetograms, (list, tuple)):
+        maps = list(magnetograms)
+    else:
+        maps = [magnetograms]
+    if not maps:
+        raise ValueError("at least one magnetogram is required")
+    if names is None:
+        names = [str(getattr(m, "name", "") or "star_{}".format(i + 1))
+                 for i, m in enumerate(maps)]
+    names = [str(n) for n in names]
+    if len(names) != len(maps):
+        raise ValueError("names must match the number of magnetograms")
+
+    rows = []
+    for magnetogram in maps:
+        lat = np.asarray(magnetogram.latitude_deg, dtype=float)
+        lon = np.asarray(magnetogram.longitude_deg, dtype=float)
+        lat2, lon2 = np.meshgrid(lat, lon, indexing="ij")
+        fitted = np.asarray(
+            magnetogram.evaluate(np.deg2rad(lat2).ravel(),
+                                 np.deg2rad(lon2).ravel()),
+            dtype=float).reshape(lat2.shape)
+        residual = np.asarray(magnetogram.values, dtype=float) - fitted
+        rows.append((lat, lon, np.asarray(magnetogram.values, dtype=float),
+                     fitted, residual))
+
+    field_limit = max(float(np.percentile(np.abs(r[2]), percentile))
+                      for r in rows)
+    field_limit = max(field_limit, 1e-12)
+    residual_limit = max(float(np.percentile(np.abs(r[4]), percentile))
+                         for r in rows)
+    residual_limit = max(residual_limit, 1e-12)
+    field_norm = Normalize(vmin=-field_limit, vmax=field_limit)
+    residual_norm = Normalize(vmin=-residual_limit, vmax=residual_limit)
+
+    n = len(rows)
+    if figsize is None:
+        figsize = (12.0, 3.2 * n)
+    figure, axes = plt.subplots(n, 3, figsize=figsize, squeeze=False)
+    labels = ("Input $B_r$", "Fitted $B_r$", "Residual (input - fit)")
+    summary = []
+    for row, (magnetogram, (lat, lon, values, fitted, residual)) in enumerate(
+            zip(maps, rows)):
+        rms = float(np.sqrt(np.mean(residual ** 2)))
+        max_abs = float(np.max(np.abs(residual)))
+        summary.append({"name": names[row], "rms_G": rms, "max_abs_G": max_abs})
+        panels = ((values, field_norm, "$B_r$ [G]"),
+                  (fitted, field_norm, "$B_r$ [G]"),
+                  (residual, residual_norm, "residual [G]"))
+        for col, (array, norm, label) in enumerate(panels):
+            axis = axes[row, col]
+            mesh = axis.pcolormesh(lon, lat, array, cmap=cmap, norm=norm,
+                                   shading="auto")
+            axis.set_title("{}: {}  (RMS {:.3g} G)".format(
+                names[row], labels[col], rms), fontsize=10)
+            axis.set_xlabel("longitude [deg]")
+            axis.set_ylabel("latitude [deg]")
+            axis.set_aspect("auto")
+            colorbar = figure.colorbar(mesh, ax=axis, pad=0.02)
+            colorbar.set_label(label)
+    figure.tight_layout()
+    directory = os.path.dirname(os.path.abspath(outfile))
+    if directory:
+        os.makedirs(directory, exist_ok=True)
+    figure.savefig(outfile, dpi=dpi, bbox_inches="tight")
+    plt.close(figure)
+    return {"figure": outfile, "stars": summary}

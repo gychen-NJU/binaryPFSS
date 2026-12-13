@@ -142,6 +142,19 @@ Appearance can be tuned through `render_scene` (`connecting_colour`,
 For a 2-D slice, evaluate `field.field_magnitude(points)` (or `field.field`) on
 any grid and plot it with `pcolormesh` / `contourf`.
 
+
+### Magnetogram fit check
+
+`plot_magnetogram_comparison` shows the input map next to its spherical-harmonic
+fit (one row per star: input / fit / residual):
+
+```python
+from binarypfss.plots import plot_magnetogram_comparison
+
+plot_magnetogram_comparison([star.magnetogram for star in geometry.stars],
+                            "magnetogram_fit.png", names=("A", "B"))
+```
+
 ### Export to ParaView
 
 `export_vts` writes the solution to a VTK StructuredGrid (`.vts`) that ParaView

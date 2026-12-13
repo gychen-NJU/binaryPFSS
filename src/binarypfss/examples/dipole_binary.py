@@ -25,7 +25,7 @@ from ..export import export_vtu
 from ..field import PotentialField
 from ..geometry import BinaryGeometry, Star
 from ..magnetogram import SphericalMagnetogram
-from ..plots import Camera, render_scene
+from ..plots import Camera, plot_magnetogram_comparison, render_scene
 from ..solver import ExtrapolationConfig, solve
 from ..trace import trace_field_lines
 from ._common import save_field_lines
@@ -98,6 +98,10 @@ def run(outdir: str = "runs/example_dipole", spacing: float = 0.2,
                         surface_resolution=(48, 24) if smoke else (360, 180))
     summary["export"] = {key: export[key] for key in
                          ("path", "grid_shape", "n_points", "n_cells", "surfaces")}
+    summary["magnetogram_fit"] = plot_magnetogram_comparison(
+        [s.magnetogram for s in geometry.stars],
+        os.path.join(figures_dir, "fig02_magnetogram_fit.png"),
+        names=tuple(s.name for s in geometry.stars))
 
     if render:
         figure = os.path.join(figures_dir, "fig01_dipole_fieldlines.png")
