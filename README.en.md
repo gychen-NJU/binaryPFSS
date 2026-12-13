@@ -40,7 +40,6 @@ Verify:
 
 ```bash
 python -c "import binarypfss; print(binarypfss.__version__)"   # 0.1.0
-python -m pytest tests -q                                       # 14 passed
 ```
 
 ## Quick start
@@ -200,10 +199,10 @@ $10^{-5}$–$10^{-4}$ G and the field between the stars stays at the $10^1$ G le
 
 ## Data and citation
 
-The YY Gem A/B maps bundled in `input/` (demo data only -- the package works without them) are a digitised approximation of Figure 5 of
-Kochukhov & Shulyak (2019, ApJ 873, 69; DOI 10.3847/1538-4357/ab06c5), flagged by
-`DATASRC=FIGURE DIGITIZATION` and `DIGRMS≈26 G` in the FITS headers. BibTeX
-entries are in `refs.bib`.
+The YY Gem A/B maps (not bundled with this package) are a digitised
+approximation of Figure 5 of Kochukhov & Shulyak (2019, ApJ 873, 69;
+DOI 10.3847/1538-4357/ab06c5); you need to provide the map data yourself
+(`B_r` in G).
 
 If you use this package in a publication, cite the data source above and state
 the method (`two_center`) and parameters you used.

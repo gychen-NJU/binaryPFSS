@@ -34,7 +34,6 @@ python -m venv .venv && . .venv/bin/activate && python -m pip install -e .
 
 ```bash
 python -c "import binarypfss; print(binarypfss.__version__)"   # 0.1.0
-python -m pytest tests -q                                       # 14 passed
 ```
 
 ## 快速开始
@@ -176,9 +175,9 @@ $$
 
 ## 数据与引用
 
-仓库内附带的 YY Gem A/B 磁图（仅作示例数据，使用本库不需要它们）为 Kochukhov & Shulyak (2019) Figure 5 的数字化近似
-（ApJ 873, 69；DOI 10.3847/1538-4357/ab06c5），由 FITS 头 `DATASRC=FIGURE DIGITIZATION`、
-`DIGRMS≈26 G` 标识。文献条目见 `refs.bib`。
+YY Gem A/B 磁图（本库不附带）来自 Kochukhov & Shulyak (2019, ApJ 873, 69；
+DOI 10.3847/1538-4357/ab06c5) Figure 5 的数字化近似；使用本库时需自行准备磁图数据
+（`B_r`，单位 G）。
 
 若在论文中使用本库，请引用上述数据来源，并说明所用的方法（`two_center`）与参数。
 
