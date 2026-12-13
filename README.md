@@ -8,7 +8,7 @@
 
 **主要能力**
 
-- 两种求解方法：双中心局部展开（默认，全域正则）与单中心全局展开（对照，仅外区可信）
+- 双中心局部展开：两星心外向展开 + 原点正则修正块，全域正则、可画星间连接场线
 - 星面边界严格按**法向分量**施加，不把磁图当 $B_r$ 直接使用
 - 正则固体球谐多项式求值，极点与原点附近无奇异
 - 复系数拆实虚部、列均衡 + 截断 SVD，可输出条件数、秩与残差
@@ -74,8 +74,6 @@ geometry = BinaryGeometry(
     source_surface_radius=4.0,
 )
 result = solve(geometry, ExtrapolationConfig(lmax=4, lmax_regular=3))  # 默认双中心
-# 需要单中心展开（对照，仅 r > r_min 可信）时：
-# result = solve(geometry, result.config, method="origin")
 
 field = PotentialField(result)
 print(result.diagnostics["condition_number"])   # 条件数
@@ -91,7 +89,7 @@ FITS 文件也可用 `SphericalMagnetogram.from_fits(...)` 读取（可选）。
 | --- | --- |
 | 输入磁图 | 外部数组：`values` 为 `(n_lat, n_lon)` 的径向场（G，正值向外），配 `latitude_deg`/`longitude_deg` 格点中心；用 `SphericalMagnetogram(latitude_deg=..., longitude_deg=..., values=..., lmax=...)` 构造，内部拟合成球谐系数。FITS 可选（`from_fits`） |
 | 几何 | 星心与半径单位 $R_\odot$；源面须包住两星：$R_{ss}>\max_s(\lvert\mathbf c_s\rvert+R_s)$；自转轴默认平行 $z$，可用 `map_rotation_deg` 加经度偏移 |
-| 求解 | `solve(geometry, config)` 默认**双中心**方法；`solve(geometry, config, method="origin")` 切到单中心展开（仅外区可信） |
+| 求解 | `solve(geometry, config)`：两星心外向展开 + 原点正则修正块（默认 `two_center`） |
 | 求解参数 | `lmax`（外展开阶数）、`lmax_regular`（原点正则块阶数）、`n_phi/n_theta`（星面采样）、`n_source_phi/n_source_theta`（源面弱约束）、`svd_rtol`（截断阈值） |
 | 场求值 | `field.potential`、`field.field`、`field.field_spherical`、`field.inside_stars`、`field.region`、`field.divergence`、`field.curl_magnitude` |
 | 磁力线 | `trace_field_lines(field, n_per_star=180)` → `lines.counts()` / `lines.by_class("connecting")` |
@@ -109,6 +107,10 @@ python -m binarypfss.examples --smoke                                      # 快
 
 每个示例输出 `summary.json`、`fieldlines.npz`、`figures/*.png`、`field.vtu` 与两颗星面
 `field_star_{A,B}_surface.vtp`。仓库根目录的 `examples/` 只是入口脚本，实际代码与数据随包安装。
+
+![YY Gem field lines](docs/fig01_yygem_fieldlines.png)
+
+*YY Gem 参考算例：A/B 两颗星的输入磁图与三维场线（青=连接两星，蓝=开放，橙=闭合）。*
 
 ## 可视化
 
@@ -185,27 +187,30 @@ $$
 
 求解域是两颗恒星之外、源表面 $r<R_{ss}$ 之内。内边界为星面法向条件
 $\mathbf B\cdot\hat{\mathbf n}_s=g_s$，外边界为源面上 $\Psi=0$（磁场径向化）。
-关键点是星面法向与该点的全局径向不平行（YY Gem 上夹角中位数约 $73^\circ$），
+星面法向与该点的全局径向不平行（YY Gem 上夹角中位数约 $73^\circ$），
 因此磁图必须投到法向上，不能直接当成 $B_r$。
 
-**方法 A（`origin`，对照）** 以全局原点为中心作单中心展开：
+**从原点展开出发。** 以全局原点为中心作球谐展开，并按源面条件 $\Psi(R_{ss})=0$
+逐项消去外解，得到
 
 $$
 \Psi=\sum_{\ell m}A_{\ell m}\left(r^{\ell}-\frac{R_{ss}^{2\ell+1}}{r^{\ell+1}}\right)Y_{\ell m}.
 $$
 
-源面条件逐项消元，结构最简洁；但含 $r^{-(\ell+1)}$，在 $r<r_{\min}=\min_s(\lvert\mathbf c_s\rvert-R_s)$
-的内区按 $(r_{\min}/r)^{\ell+1}$ 伪放大，只能用于外区。
+它在原点附近含 $r^{-(\ell+1)}$，而原点位于两星之间的求解域内；展开在
+$r<r_{\min}=\min_s(\lvert\mathbf c_s\rvert-R_s)$ 的内区按 $(r_{\min}/r)^{\ell+1}$ 放大，
+无法描述近星面和腰区。
 
-**方法 B（`two_center`，默认）** 以两颗星心为中心作外向展开，再加原点正则修正块：
+**过渡到两点展开。** 把奇点移到各自星心：两颗星各作一个以星心为中心的外向展开，
+再加原点正则修正块来承担源面条件，
 
 $$
 \Psi=\sum_{s=1}^{2}\sum_{\ell m}a^{(s)}_{\ell m}\frac{Y_{\ell m}(\hat{\boldsymbol\rho}_s)}{\rho_s^{\ell+1}}
 +\sum_{\ell\le L_0}b_{\ell m}\,r^{\ell}Y_{\ell m}.
 $$
 
-它在整个求解域内正则（奇点只在各自星心，而星心不在域内），因此可以画两星之间的
-连接场线；源面条件改为少量点上的弱 Dirichlet 约束，由正则块吸收。
+每个外向展开只在自身星心奇异，而星心不在求解域内，因此全域正则，可画两星之间的
+连接场线；源面条件由少量点上的弱 Dirichlet 约束实现，由正则块吸收。
 
 **求解**：复系数拆分实部/虚部，堆叠成实超定线性系统；按列范数均衡后用截断 SVD 求解。
 所有基函数通过正则固体球谐多项式求值与求梯度，避免极点处的 $1/\sin\theta$。

@@ -9,8 +9,8 @@ evaluation, field-line tracing and 3-D visualisation.
 
 **Features**
 
-- Two solvers: two-centre local expansion (default, regular everywhere) and a
-  single origin-centred expansion (for comparison, valid outside $r_{\min}$ only)
+- Two-centre local expansion: exterior expansions about both stellar centres
+  plus a regular origin block; regular everywhere and suited for inter-star field lines
 - Boundary conditions imposed on the **normal** component at each stellar surface
   (the maps are *not* used as $B_r$)
 - Regular solid-harmonic polynomials: no singularity at the poles or the origin
@@ -81,8 +81,6 @@ geometry = BinaryGeometry(
     source_surface_radius=4.0,
 )
 result = solve(geometry, ExtrapolationConfig(lmax=4, lmax_regular=3))  # two-centre (default)
-# For the single-centre expansion (comparison, valid outside r_min only):
-# result = solve(geometry, result.config, method="origin")
 
 field = PotentialField(result)
 print(result.diagnostics["condition_number"])   # condition number
@@ -99,7 +97,7 @@ magnetograms; FITS files can also be read with
 | --- | --- |
 | Input maps | Your own arrays: `values` is `(n_lat, n_lon)` radial field (G, positive outward) with `latitude_deg`/`longitude_deg` cell centres, passed to `SphericalMagnetogram(latitude_deg=..., longitude_deg=..., values=..., lmax=...)`; it is fitted to spherical-harmonic coefficients internally. FITS files are optional (`from_fits`) |
 | Geometry | Centres and radii in $R_\odot$; the source surface must enclose both stars, $R_{ss}>\max_s(\lvert\mathbf c_s\rvert+R_s)$; rotation axes are parallel to $z$ by default (`map_rotation_deg` adds a longitude offset) |
-| Solver | `solve(geometry, config)` uses the **two-centre** method by default; `solve(geometry, config, method="origin")` switches to the single-centre expansion (outside `r_min` only) |
+| Solver | `solve(geometry, config)` with the two-centre expansion: exterior expansions about both centres plus a regular origin block |
 | Solver options | `lmax`, `lmax_regular`, `n_phi/n_theta` (surface sampling), `n_source_phi/n_source_theta` (weak source-surface rows), `svd_rtol` |
 | Field | `field.potential`, `field.field`, `field.field_spherical`, `field.inside_stars`, `field.region`, `field.divergence`, `field.curl_magnitude` |
 | Field lines | `trace_field_lines(field, n_per_star=180)` → `lines.counts()` / `lines.by_class("connecting")` |
@@ -120,6 +118,11 @@ Each run writes `summary.json`, `fieldlines.npz`, `figures/*.png`,
 `field.vtu` and the two surface files `field_star_{A,B}_surface.vtp`.  The
 top-level `examples/` directory only holds entry scripts; the code and data
 are installed with the package.
+
+![YY Gem field lines](docs/fig01_yygem_fieldlines.png)
+
+*YY Gem reference case: input maps and 3-D field lines (cyan = connecting,
+blue = open, orange = closed).*
 
 ## Visualisation
 
@@ -215,18 +218,21 @@ the field radial there. The stellar normal is *not* parallel to the global radia
 direction (median angle $\approx 73^\circ$ for YY Gem), so the maps must be
 projected onto the normals rather than used as $B_r$.
 
-**Method A (`origin`, comparison).** A single expansion about the global origin,
+**Starting from an origin-centred expansion.** Expanding about the global origin
+and eliminating the outgoing part mode by mode with $\Psi(R_{ss})=0$ gives
 
 $$
 \Psi=\sum_{\ell m}A_{\ell m}\left(r^{\ell}-\frac{R_{ss}^{2\ell+1}}{r^{\ell+1}}\right)Y_{\ell m}.
 $$
 
-The source-surface condition is eliminated mode by mode, but the $r^{-(\ell+1)}$
-term blows up inside $r_{\min}=\min_s(\lvert\mathbf c_s\rvert-R_s)$ as
-$(r_{\min}/r)^{\ell+1}$, so the field is only usable outside that radius.
+It contains $r^{-(\ell+1)}$ near the origin, which lies inside the domain between
+the two stars; inside $r<r_{\min}=\min_s(\lvert\mathbf c_s\rvert-R_s)$ the terms
+grow as $(r_{\min}/r)^{\ell+1}$, so this form cannot describe the near-star
+region or the waist.
 
-**Method B (`two_center`, default).** An exterior expansion about each stellar
-centre plus a low-order regular correction block at the origin,
+**Transition to a two-point expansion.** Move each singularity to its stellar
+centre: an exterior expansion about each star, plus a regular origin block that
+carries the source-surface condition,
 
 $$
 \Psi=\sum_{s=1}^{2}\sum_{\ell m}a^{(s)}_{\ell m}\frac{Y_{\ell m}(\hat{\boldsymbol\rho}_s)}{\rho_s^{\ell+1}}
