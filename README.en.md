@@ -156,6 +156,12 @@ plot_magnetogram_comparison([star.magnetogram for star in geometry.stars],
                             field=field)
 ```
 
+Without `field` the fit column is the map's spherical-harmonic reconstruction
+(`m.evaluate`); with `field=field` it is the solved surface field
+$B\cdot\hat n$, and the residual is input minus solved field.  For YY Gem the
+comparison residual (RMS ≈ 0.05 G) is dominated by the map-fit error; the solve
+residual itself is at the $10^{-5}$–$10^{-4}$ G level.
+
 ### Export to ParaView
 
 `export_vts` writes the solution to a VTK StructuredGrid (`.vts`) that ParaView

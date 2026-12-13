@@ -143,6 +143,8 @@ plot_magnetogram_comparison([star.magnetogram for star in geometry.stars],
                             field=field)
 ```
 
+不传 `field` 时，“拟合”列使用磁图的球谐重建（`m.evaluate`）；传 `field=field` 时改用解出的场在星面投影 $B\cdot\hat n$，残差 = 输入磁图 − 解出场。YY Gem 的对比残差（RMS≈0.05 G）主要来自磁图拟合误差，求解残差本身在 $10^{-5}$–$10^{-4}$ G 量级。
+
 ### 导出给 ParaView
 
 `export_vts` 把解域内的三维场写成 VTK StructuredGrid（`.vts`）文件，ParaView 可直接打开：
