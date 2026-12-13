@@ -45,38 +45,58 @@ python -m pytest tests -q                                       # 14 passed
 
 ## Quick start
 
-```bash
-python -m binarypfss.examples.yy_gem --outdir runs/yygem
-```
-
-This writes `summary.json` (geometry, configuration, diagnostics),
-`fieldlines.npz` (polylines and classes) and
-`figures/fig01_yygem_fieldlines.png` into `runs/yygem/`.
-
-Minimal Python usage:
+The example below is self-contained: it builds two analytic dipole maps (no data
+files needed), solves the potential field and evaluates one point.
 
 ```python
+import numpy as np
+
 from binarypfss import BinaryGeometry, SphericalMagnetogram, Star
 from binarypfss.field import PotentialField
 from binarypfss.solver import ExtrapolationConfig, solve_two_center
 
-map_a = SphericalMagnetogram.from_fits("input/YY_Gem_A_Br_digitized_L10.fits")
-map_b = SphericalMagnetogram.from_fits("input/YY_Gem_B_Br_digitized_L10.fits")
+# Surface grid (degrees): cell-centred latitude x longitude
+lat = np.arange(-89.5, 90.0, 1.0)
+lon = np.arange(0.5, 360.0, 1.0)
+lat2d, lon2d = np.meshgrid(lat, lon, indexing="ij")
+lat_rad, lon_rad = np.deg2rad(lat2d), np.deg2rad(lon2d)
+
+
+def dipole_map(amplitude, tilt_deg):
+    """Radial field B_r (G, positive outward) of a dipole tilted in the x-z plane."""
+    tilt = np.deg2rad(tilt_deg)
+    return amplitude * (np.cos(lat_rad) * np.cos(lon_rad) * np.cos(tilt)
+                        + np.sin(lat_rad) * np.sin(tilt))
+
+
+def make_star(name, center, radius, amplitude, tilt_deg):
+    mag = SphericalMagnetogram(latitude_deg=lat, longitude_deg=lon,
+                               values=dipole_map(amplitude, tilt_deg),
+                               lmax=2, name=name)
+    return Star(name, center, radius, magnetogram=mag)
+
+
 geometry = BinaryGeometry(
-    stars=(Star("A", (-1.956997565, 0.0, 0.0), 0.614, magnetogram=map_a),
-           Star("B", ( 1.955830825, 0.0, 0.0), 0.612, magnetogram=map_b)),
+    stars=(make_star("A", (-1.0, 0.0, 0.0), 0.6, +400.0, +20.0),
+           make_star("B", ( 1.0, 0.0, 0.0), 0.6, -300.0, -35.0)),
     source_surface_radius=4.0,
 )
-result = solve_two_center(geometry, ExtrapolationConfig(lmax=12, lmax_regular=6))
+result = solve_two_center(geometry, ExtrapolationConfig(lmax=4, lmax_regular=3))
+
 field = PotentialField(result)
-print(result.diagnostics["condition_number"], field.field([[0.0, 0.0, 1.0]]))
+print(result.diagnostics["condition_number"])   # condition number
+print(field.field([[0.0, 0.0, 1.0]]))           # B vector at 1 R_sun (G)
 ```
+
+Replace `dipole_map(...)` with your own `(n_lat, n_lon)` array to use real
+magnetograms; FITS files can also be read with
+`SphericalMagnetogram.from_fits(...)` (optional).
 
 ## Essentials
 
 | Topic | Notes |
 | --- | --- |
-| Input maps | Radial field on a regular lon/lat grid (G, positive outward). The FITS reader uses `CRPIX/CRVAL/CDELT` for cell centres; arrays can also be passed directly to `SphericalMagnetogram(latitude_deg=..., longitude_deg=..., values=..., lmax=...)` |
+| Input maps | Your own arrays: `values` is `(n_lat, n_lon)` radial field (G, positive outward) with `latitude_deg`/`longitude_deg` cell centres, passed to `SphericalMagnetogram(latitude_deg=..., longitude_deg=..., values=..., lmax=...)`; it is fitted to spherical-harmonic coefficients internally. FITS files are optional (`from_fits`) |
 | Geometry | Centres and radii in $R_\odot$; the source surface must enclose both stars, $R_{ss}>\max_s(\lvert\mathbf c_s\rvert+R_s)$; rotation axes are parallel to $z$ by default (`map_rotation_deg` adds a longitude offset) |
 | Solver options | `lmax`, `lmax_regular`, `n_phi/n_theta` (surface sampling), `n_source_phi/n_source_theta` (weak source-surface rows), `svd_rtol` |
 | Field | `field.potential`, `field.field`, `field.field_spherical`, `field.inside_stars`, `field.region`, `field.divergence`, `field.curl_magnitude` |
@@ -131,7 +151,7 @@ $10^{-5}$–$10^{-4}$ G and the field between the stars stays at the $10^1$ G le
 
 ## Data and citation
 
-The YY Gem A/B maps in `input/` are a digitised approximation of Figure 5 of
+The YY Gem A/B maps bundled in `input/` (demo data only -- the package works without them) are a digitised approximation of Figure 5 of
 Kochukhov & Shulyak (2019, ApJ 873, 69; DOI 10.3847/1538-4357/ab06c5), flagged by
 `DATASRC=FIGURE DIGITIZATION` and `DIGRMS≈26 G` in the FITS headers. BibTeX
 entries are in `refs.bib`.

@@ -39,37 +39,56 @@ python -m pytest tests -q                                       # 14 passed
 
 ## 快速开始
 
-```bash
-python -m binarypfss.examples.yy_gem --outdir runs/yygem
-```
-
-运行后在 `runs/yygem/` 得到 `summary.json`（几何、配置、诊断）、`fieldlines.npz`（场线折线与分类）
-和 `figures/fig01_yygem_fieldlines.png`（三维场线图）。
-
-最小 Python 用法：
+下面的例子完全自包含：用解析偶极构造两片星面磁图（不需要任何数据文件），求解势场并求一点的磁场。
 
 ```python
+import numpy as np
+
 from binarypfss import BinaryGeometry, SphericalMagnetogram, Star
 from binarypfss.field import PotentialField
 from binarypfss.solver import ExtrapolationConfig, solve_two_center
 
-map_a = SphericalMagnetogram.from_fits("input/YY_Gem_A_Br_digitized_L10.fits")
-map_b = SphericalMagnetogram.from_fits("input/YY_Gem_B_Br_digitized_L10.fits")
+# 星面网格（度）：纬度格点中心 x 经度格点中心
+lat = np.arange(-89.5, 90.0, 1.0)
+lon = np.arange(0.5, 360.0, 1.0)
+lat2d, lon2d = np.meshgrid(lat, lon, indexing="ij")
+lat_rad, lon_rad = np.deg2rad(lat2d), np.deg2rad(lon2d)
+
+
+def dipole_map(amplitude, tilt_deg):
+    """解析偶极的星面径向场 B_r（G，正值向外），偶极轴在 x-z 平面内倾斜。"""
+    tilt = np.deg2rad(tilt_deg)
+    return amplitude * (np.cos(lat_rad) * np.cos(lon_rad) * np.cos(tilt)
+                        + np.sin(lat_rad) * np.sin(tilt))
+
+
+def make_star(name, center, radius, amplitude, tilt_deg):
+    mag = SphericalMagnetogram(latitude_deg=lat, longitude_deg=lon,
+                               values=dipole_map(amplitude, tilt_deg),
+                               lmax=2, name=name)
+    return Star(name, center, radius, magnetogram=mag)
+
+
 geometry = BinaryGeometry(
-    stars=(Star("A", (-1.956997565, 0.0, 0.0), 0.614, magnetogram=map_a),
-           Star("B", ( 1.955830825, 0.0, 0.0), 0.612, magnetogram=map_b)),
+    stars=(make_star("A", (-1.0, 0.0, 0.0), 0.6, +400.0, +20.0),
+           make_star("B", ( 1.0, 0.0, 0.0), 0.6, -300.0, -35.0)),
     source_surface_radius=4.0,
 )
-result = solve_two_center(geometry, ExtrapolationConfig(lmax=12, lmax_regular=6))
+result = solve_two_center(geometry, ExtrapolationConfig(lmax=4, lmax_regular=3))
+
 field = PotentialField(result)
-print(result.diagnostics["condition_number"], field.field([[0.0, 0.0, 1.0]]))
+print(result.diagnostics["condition_number"])   # 条件数
+print(field.field([[0.0, 0.0, 1.0]]))           # 1 R_sun 处的 B 矢量（G）
 ```
+
+把 `dipole_map(...)` 换成你自己的 `(n_lat, n_lon)` 数组即可用于真实磁图；
+FITS 文件也可用 `SphericalMagnetogram.from_fits(...)` 读取（可选）。
 
 ## 使用要点
 
 | 主题 | 说明 |
 | --- | --- |
-| 输入磁图 | 规则经纬网格的径向场（G，正值向外）。FITS 读取器按 `CRPIX/CRVAL/CDELT` 解释格点中心；也可用 `SphericalMagnetogram(latitude_deg=..., longitude_deg=..., values=..., lmax=...)` 直接构造 |
+| 输入磁图 | 外部数组：`values` 为 `(n_lat, n_lon)` 的径向场（G，正值向外），配 `latitude_deg`/`longitude_deg` 格点中心；用 `SphericalMagnetogram(latitude_deg=..., longitude_deg=..., values=..., lmax=...)` 构造，内部拟合成球谐系数。FITS 可选（`from_fits`） |
 | 几何 | 星心与半径单位 $R_\odot$；源面须包住两星：$R_{ss}>\max_s(\lvert\mathbf c_s\rvert+R_s)$；自转轴默认平行 $z$，可用 `map_rotation_deg` 加经度偏移 |
 | 求解参数 | `lmax`（外展开阶数）、`lmax_regular`（原点正则块阶数）、`n_phi/n_theta`（星面采样）、`n_source_phi/n_source_theta`（源面弱约束）、`svd_rtol`（截断阈值） |
 | 场求值 | `field.potential`、`field.field`、`field.field_spherical`、`field.inside_stars`、`field.region`、`field.divergence`、`field.curl_magnitude` |
@@ -115,7 +134,7 @@ $$
 
 ## 数据与引用
 
-仓库内 YY Gem A/B 磁图为 Kochukhov & Shulyak (2019) Figure 5 的数字化近似
+仓库内附带的 YY Gem A/B 磁图（仅作示例数据，使用本库不需要它们）为 Kochukhov & Shulyak (2019) Figure 5 的数字化近似
 （ApJ 873, 69；DOI 10.3847/1538-4357/ab06c5），由 FITS 头 `DATASRC=FIGURE DIGITIZATION`、
 `DIGRMS≈26 G` 标识。文献条目见 `refs.bib`。
 
