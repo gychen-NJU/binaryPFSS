@@ -101,7 +101,7 @@ def run(outdir: str = "runs/example_dipole", spacing: float = 0.2,
     summary["magnetogram_fit"] = plot_magnetogram_comparison(
         [s.magnetogram for s in geometry.stars],
         os.path.join(figures_dir, "fig02_magnetogram_fit.png"),
-        names=tuple(s.name for s in geometry.stars))
+        names=tuple(s.name for s in geometry.stars), field=field)
 
     if render:
         figure = os.path.join(figures_dir, "fig01_dipole_fieldlines.png")

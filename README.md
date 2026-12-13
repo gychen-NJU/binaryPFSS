@@ -133,13 +133,14 @@ render_scene(field, lines, "fig01.png",
 
 ### 磁图拟合对比
 
-`plot_magnetogram_comparison` 把输入磁图与球谐拟合放在一起（每颗星一行：输入 / 拟合 / 残差）：
+`plot_magnetogram_comparison` 把输入磁图与**解出的星面场**（$B\cdot\hat n$）放在一起（每颗星一行：输入 / 拟合 / 残差）：
 
 ```python
 from binarypfss.plots import plot_magnetogram_comparison
 
 plot_magnetogram_comparison([star.magnetogram for star in geometry.stars],
-                            "magnetogram_fit.png", names=("A", "B"))
+                            "magnetogram_fit.png", names=("A", "B"),
+                            field=field)
 ```
 
 ### 导出给 ParaView

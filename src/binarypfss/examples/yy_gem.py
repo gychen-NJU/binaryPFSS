@@ -154,7 +154,7 @@ def run(input_dir: Optional[str] = None, outdir: str = "runs/yygem",
     summary["magnetogram_fit"] = plot_magnetogram_comparison(
         [stars[0].magnetogram, stars[1].magnetogram],
         os.path.join(figures_dir, "fig02_magnetogram_fit.png"),
-        names=tuple(star.name for star in stars))
+        names=tuple(star.name for star in stars), field=field)
 
     _save_lines(os.path.join(outdir, "fieldlines.npz"), lines.lines, lines.starts,
                 lines.end_minus, lines.end_plus, lines.classes)

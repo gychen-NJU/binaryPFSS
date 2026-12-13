@@ -253,14 +253,21 @@ def render_scene(field, lines, outfile: str,
 
 def plot_magnetogram_comparison(magnetograms, outfile: str,
                                 names: Optional[Sequence[str]] = None,
+                                field=None,
                                 figsize=None, dpi: int = 300,
                                 cmap: str = "RdBu_r",
                                 percentile: float = 99.5) -> Dict[str, object]:
-    """Compare input magnetograms with their spherical-harmonic fits.
+    """Compare input magnetograms with the fitted stellar surface field.
 
     One row per star, three columns: input ``Br``, fitted ``Br`` and the
     residual (input minus fit).  Input and fit share one symmetric colour
     scale; the residual has its own symmetric scale.
+
+    By default the fitted panel is the spherical-harmonic reconstruction of the
+    map (:meth:`SphericalMagnetogram.evaluate`).  Pass a solved
+    :class:`~binarypfss.field.PotentialField` as ``field`` to use the magnetic
+    field at the stellar surface instead, ``B_r = B . n`` (the solver boundary
+    condition, accurate to the solve residual).
 
     Parameters
     ----------
@@ -270,11 +277,15 @@ def plot_magnetogram_comparison(magnetograms, outfile: str,
         Output PNG path (parent directories are created).
     names : sequence of str, optional
         Row labels (default: the magnetogram names).
+    field : PotentialField, optional
+        Solved field; when given, the fitted panel uses the surface ``B . n``
+        of this solution instead of the harmonic map reconstruction.
 
     Returns
     -------
     dict
-        ``{"figure": path, "stars": [{"name", "rms_G", "max_abs_G"}, ...]}``
+        ``{"figure": path, "source": "solved_field"|"fit",
+        "stars": [{"name", "rms_G", "max_abs_G"}, ...]}``
     """
     if isinstance(magnetograms, (list, tuple)):
         maps = list(magnetograms)
@@ -288,16 +299,43 @@ def plot_magnetogram_comparison(magnetograms, outfile: str,
     names = [str(n) for n in names]
     if len(names) != len(maps):
         raise ValueError("names must match the number of magnetograms")
+    stars = None
+    if field is not None:
+        stars = list(field.geometry.stars)
+        if len(stars) != len(maps):
+            raise ValueError("number of magnetograms must match the stars of field")
 
     rows = []
-    for magnetogram in maps:
+    for index, magnetogram in enumerate(maps):
         lat = np.asarray(magnetogram.latitude_deg, dtype=float)
         lon = np.asarray(magnetogram.longitude_deg, dtype=float)
         lat2, lon2 = np.meshgrid(lat, lon, indexing="ij")
-        fitted = np.asarray(
-            magnetogram.evaluate(np.deg2rad(lat2).ravel(),
-                                 np.deg2rad(lon2).ravel()),
-            dtype=float).reshape(lat2.shape)
+        if field is None:
+            fitted = np.asarray(
+                magnetogram.evaluate(np.deg2rad(lat2).ravel(),
+                                     np.deg2rad(lon2).ravel()),
+                dtype=float).reshape(lat2.shape)
+        else:
+            star = stars[index]
+            lat_rad = np.deg2rad(lat2)
+            lon_rad = np.deg2rad(lon2)
+            cos_lat = np.cos(lat_rad)
+            units = np.stack([cos_lat * np.cos(lon_rad),
+                              cos_lat * np.sin(lon_rad),
+                              np.sin(lat_rad)], axis=-1)
+            rotation = np.deg2rad(float(getattr(star, "map_rotation_deg", 0.0)))
+            if rotation:
+                cos_r, sin_r = np.cos(rotation), np.sin(rotation)
+                x = units[..., 0].copy()
+                y = units[..., 1].copy()
+                units[..., 0] = cos_r * x - sin_r * y
+                units[..., 1] = sin_r * x + cos_r * y
+            flat_units = units.reshape(-1, 3)
+            points = (np.asarray(star.center, dtype=float)[None, :]
+                      + float(star.radius) * flat_units)
+            surface_field = field.field(points)
+            fitted = np.einsum("ij,ij->i", surface_field,
+                               flat_units).reshape(lat2.shape)
         residual = np.asarray(magnetogram.values, dtype=float) - fitted
         rows.append((lat, lon, np.asarray(magnetogram.values, dtype=float),
                      fitted, residual))
@@ -342,4 +380,6 @@ def plot_magnetogram_comparison(magnetograms, outfile: str,
         os.makedirs(directory, exist_ok=True)
     figure.savefig(outfile, dpi=dpi, bbox_inches="tight")
     plt.close(figure)
-    return {"figure": outfile, "stars": summary}
+    return {"figure": outfile,
+            "source": "solved_field" if field is not None else "fit",
+            "stars": summary}

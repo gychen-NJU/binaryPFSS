@@ -145,14 +145,15 @@ any grid and plot it with `pcolormesh` / `contourf`.
 
 ### Magnetogram fit check
 
-`plot_magnetogram_comparison` shows the input map next to its spherical-harmonic
-fit (one row per star: input / fit / residual):
+`plot_magnetogram_comparison` shows the input map next to the **solved surface
+field** ($B\cdot\hat n$; one row per star: input / fit / residual):
 
 ```python
 from binarypfss.plots import plot_magnetogram_comparison
 
 plot_magnetogram_comparison([star.magnetogram for star in geometry.stars],
-                            "magnetogram_fit.png", names=("A", "B"))
+                            "magnetogram_fit.png", names=("A", "B"),
+                            field=field)
 ```
 
 ### Export to ParaView
