@@ -98,6 +98,26 @@ FITS 文件也可用 `SphericalMagnetogram.from_fits(...)` 读取（可选）。
 | 磁力线 | `trace_field_lines(field, n_per_star=180)` → `lines.counts()` / `lines.by_class("connecting")` |
 | 可视化 | `render_scene(field, lines, "fig.png", camera=Camera(azimuth_deg=-90, elevation_deg=0))` |
 
+## 可视化
+
+接上例，把求解结果画成三维场线图（球面按 $B_r$ 上色，青色为连接两星的场线）：
+
+```python
+from binarypfss.plots import Camera, render_scene
+from binarypfss.trace import trace_field_lines
+
+lines = trace_field_lines(field, n_per_star=180, step=0.03)   # 自动分为 connecting/open/closed
+print(lines.counts())
+render_scene(field, lines, "fig01.png",
+             camera=Camera(azimuth_deg=-90, elevation_deg=0),
+             figsize=(11, 8.5), dpi=300)
+```
+
+外观可用 `render_scene` 的 `connecting_colour` / `default_colour` / `line_width` /
+`sphere_pixels` / `texture_percentile` 等参数调整。若要二维切片，用
+`field.field_magnitude(points)`（或 `field.field`）在任意网格上取值后自行
+`pcolormesh` / `contourf` 即可。
+
 ## 原理
 
 无电流日冕中 $\nabla\times\mathbf B=0$、$\nabla\cdot\mathbf B=0$，故

@@ -106,6 +106,27 @@ magnetograms; FITS files can also be read with
 | Field lines | `trace_field_lines(field, n_per_star=180)` → `lines.counts()` / `lines.by_class("connecting")` |
 | Rendering | `render_scene(field, lines, "fig.png", camera=Camera(azimuth_deg=-90, elevation_deg=0))` |
 
+## Visualisation
+
+Continuing the example, render the solution as a 3-D field-line scene (spheres
+shaded by $B_r$, cyan lines connecting the two stars):
+
+```python
+from binarypfss.plots import Camera, render_scene
+from binarypfss.trace import trace_field_lines
+
+lines = trace_field_lines(field, n_per_star=180, step=0.03)   # connecting/open/closed
+print(lines.counts())
+render_scene(field, lines, "fig01.png",
+             camera=Camera(azimuth_deg=-90, elevation_deg=0),
+             figsize=(11, 8.5), dpi=300)
+```
+
+Appearance can be tuned through `render_scene` (`connecting_colour`,
+`default_colour`, `line_width`, `sphere_pixels`, `texture_percentile`, ...).
+For a 2-D slice, evaluate `field.field_magnitude(points)` (or `field.field`) on
+any grid and plot it with `pcolormesh` / `contourf`.
+
 ## Method
 
 In a current-free corona, $\nabla\times\mathbf B=0$ and $\nabla\cdot\mathbf B=0$ give
