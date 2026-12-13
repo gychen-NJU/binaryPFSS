@@ -105,6 +105,22 @@ magnetograms; FITS files can also be read with
 | Field lines | `trace_field_lines(field, n_per_star=180)` → `lines.counts()` / `lines.by_class("connecting")` |
 | Rendering | `render_scene(field, lines, "fig.png", camera=Camera(azimuth_deg=-90, elevation_deg=0))` |
 
+## Examples
+
+Two complete examples ship with the package (`binarypfss.examples`) and run
+right after installation:
+
+```bash
+python -m binarypfss.examples.dipole_binary --outdir runs/example_dipole   # two analytic dipoles
+python -m binarypfss.examples.yy_gem --outdir runs/example_yygem           # YY Gem maps (bundled)
+python -m binarypfss.examples --smoke                                      # fast smoke test
+```
+
+Each run writes `summary.json`, `fieldlines.npz`, `figures/*.png`,
+`field.vtu` and the two surface files `field_star_{A,B}_surface.vtp`.  The
+top-level `examples/` directory only holds entry scripts; the code and data
+are installed with the package.
+
 ## Visualisation
 
 Continuing the example, render the solution as a 3-D field-line scene (spheres

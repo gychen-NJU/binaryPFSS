@@ -5,10 +5,12 @@ The configuration reproduces the reference case: two stars with radii
 R_sun, a common source surface at ``R = 4`` R_sun, expansion degree ``L = 12``
 and input magnetograms of degree ``L_map = 10``.
 
-Run with::
+The two YY Gem magnetograms are shipped with the package, so the example
+runs out of the box.  Run with::
 
     binarypfss-yy-gem --outdir runs/yygem
     python -m binarypfss.examples.yy_gem --outdir runs/yygem
+    python -m binarypfss.examples.yy_gem --smoke     # fast smoke test
 """
 
 from __future__ import annotations
@@ -21,6 +23,7 @@ from typing import Dict, List, Optional
 
 import numpy as np
 
+from ..export import export_vtu
 from ..field import PotentialField
 from ..geometry import BinaryGeometry, Star
 from ..magnetogram import SphericalMagnetogram
@@ -55,8 +58,8 @@ def _save_lines(path: str, lines, starts, end_minus, end_plus, classes) -> None:
     )
 
 
-def run(input_dir: str = "input", outdir: str = "runs/yygem",
-        method: str = "two_center",
+def run(input_dir: Optional[str] = None, outdir: str = "runs/yygem",
+        method: str = "two_center", spacing: float = 0.2,
         lmax: int = 12, lmax_regular: int = 6,
         n_phi: int = 56, n_theta: int = 28,
         n_source_phi: int = 24, n_source_theta: int = 12,
@@ -64,8 +67,23 @@ def run(input_dir: str = "input", outdir: str = "runs/yygem",
         max_steps: int = 1000, render: bool = True,
         azimuth: float = -90.0, elevation: float = 0.0,
         sphere_pixels: int = 900, dpi: int = 300,
-        figure_name: str = "fig01_yygem_fieldlines.png") -> Dict[str, object]:
+        figure_name: str = "fig01_yygem_fieldlines.png",
+        smoke: bool = False) -> Dict[str, object]:
     """Run the full pipeline and return a summary dictionary."""
+    if smoke:
+        lmax = min(lmax, 6)
+        lmax_regular = min(lmax_regular, 4)
+        n_phi, n_theta = 24, 12
+        n_source_phi, n_source_theta = 12, 6
+        seeds_per_star = 6
+        step = max(step, 0.1)
+        max_steps = min(max_steps, 80)
+        spacing = 1.0
+        sphere_pixels = 180
+        dpi = 80
+    if input_dir is None:
+        input_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                 "data")
     os.makedirs(outdir, exist_ok=True)
     figures_dir = os.path.join(outdir, "figures")
     os.makedirs(figures_dir, exist_ok=True)
@@ -128,13 +146,20 @@ def run(input_dir: str = "input", outdir: str = "runs/yygem",
                               / max(1e-12, np.median(field.field_magnitude(outer[:16])) / 4.0)),
     }
 
+    export = export_vtu(field, os.path.join(outdir, "field.vtu"),
+                        spacing=spacing,
+                        surface_resolution=(48, 24) if smoke else (360, 180))
+    summary["export"] = {key: export[key] for key in
+                         ("path", "grid_shape", "n_points", "n_cells", "surfaces")}
+
     _save_lines(os.path.join(outdir, "fieldlines.npz"), lines.lines, lines.starts,
                 lines.end_minus, lines.end_plus, lines.classes)
 
     if render:
         figure = os.path.join(figures_dir, figure_name)
         render_scene(field, lines, figure, camera=Camera(azimuth, elevation),
-                     figsize=(11.0, 8.5), dpi=dpi, sphere_pixels=sphere_pixels)
+                     figsize=(4.0, 3.0) if smoke else (11.0, 8.5),
+                     dpi=dpi, sphere_pixels=sphere_pixels)
         summary["figure"] = figure
 
     summary["runtime_seconds"] = round(time.time() - t_start, 2)
@@ -145,7 +170,10 @@ def run(input_dir: str = "input", outdir: str = "runs/yygem",
 
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--input-dir", default="input")
+    parser.add_argument("--input-dir", default=None,
+                        help="directory with the two FITS maps (default: packaged data)")
+    parser.add_argument("--spacing", type=float, default=0.2,
+                        help="VTU grid spacing in R_sun (default 0.2)")
     parser.add_argument("--outdir", default="runs/yygem")
     parser.add_argument("--method", default="two_center",
                         choices=["two_center", "origin"],
@@ -159,9 +187,12 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--elevation", type=float, default=0.0)
     parser.add_argument("--dpi", type=int, default=300)
     parser.add_argument("--no-render", action="store_true")
+    parser.add_argument("--smoke", action="store_true",
+                        help="fast smoke test (coarse grid, few field lines)")
     args = parser.parse_args(argv)
     summary = run(input_dir=args.input_dir, outdir=args.outdir,
-                  method=args.method,
+                  method=args.method, spacing=args.spacing,
+                  smoke=args.smoke,
                   lmax=args.lmax, lmax_regular=args.lmax_regular,
                   seeds_per_star=args.seeds_per_star, step=args.step,
                   max_steps=args.max_steps, render=not args.no_render,

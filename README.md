@@ -97,6 +97,19 @@ FITS 文件也可用 `SphericalMagnetogram.from_fits(...)` 读取（可选）。
 | 磁力线 | `trace_field_lines(field, n_per_star=180)` → `lines.counts()` / `lines.by_class("connecting")` |
 | 可视化 | `render_scene(field, lines, "fig.png", camera=Camera(azimuth_deg=-90, elevation_deg=0))` |
 
+## 示例
+
+两个完整示例随包提供（`binarypfss.examples`），安装后可直接运行：
+
+```bash
+python -m binarypfss.examples.dipole_binary --outdir runs/example_dipole   # 两个解析偶极双星
+python -m binarypfss.examples.yy_gem --outdir runs/example_yygem           # YY Gem 磁图（数据随包）
+python -m binarypfss.examples --smoke                                      # 快速冒烟测试
+```
+
+每个示例输出 `summary.json`、`fieldlines.npz`、`figures/*.png`、`field.vtu` 与两颗星面
+`field_star_{A,B}_surface.vtp`。仓库根目录的 `examples/` 只是入口脚本，实际代码与数据随包安装。
+
 ## 可视化
 
 接上例，把求解结果画成三维场线图（球面按 $B_r$ 上色，青色为连接两星的场线）：

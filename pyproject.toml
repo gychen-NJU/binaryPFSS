@@ -9,7 +9,7 @@ description = "Potential-field source-surface extrapolation for close binary sta
 readme = "README.md"
 requires-python = ">=3.9"
 license = { file = "LICENSE" }
-authors = [{ name = "guo" }]
+authors = [{ name = "guoyin Chen" }]
 keywords = ["astronomy", "stellar magnetism", "PFSS", "binary stars", "corona"]
 dependencies = [
     "numpy>=1.20",
@@ -20,6 +20,10 @@ dependencies = [
 
 [project.scripts]
 binarypfss-yy-gem = "binarypfss.examples.yy_gem:main"
+binarypfss-dipole = "binarypfss.examples.dipole_binary:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+"binarypfss.examples" = ["data/*.fits"]
