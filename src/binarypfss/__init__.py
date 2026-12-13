@@ -1,5 +1,6 @@
 """binarypfss — potential-field source-surface extrapolation for binaries."""
 
+from .export import export_vts
 from .geometry import BinaryGeometry, Star, gauss_legendre_latitudes, surface_sampling
 from .harmonics import SolidHarmonics
 from .magnetogram import SphericalMagnetogram
@@ -7,6 +8,7 @@ from .solver import ExtrapolationConfig, solve
 
 __all__ = [
     "BinaryGeometry",
+    "export_vts",
     "ExtrapolationConfig",
     "Star",
     "SolidHarmonics",

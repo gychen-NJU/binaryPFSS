@@ -127,6 +127,31 @@ Appearance can be tuned through `render_scene` (`connecting_colour`,
 For a 2-D slice, evaluate `field.field_magnitude(points)` (or `field.field`) on
 any grid and plot it with `pcolormesh` / `contourf`.
 
+### Export to ParaView
+
+`export_vts` writes the solution to a VTK StructuredGrid (`.vts`) that ParaView
+opens directly:
+
+```python
+from binarypfss import export_vts
+
+export_vts(field, "field.vts", spacing=0.1)   # covers [-R_ss, R_ss]^3 by default
+```
+
+- each grid point carries the vector `B`, its Cartesian components `Bx, By, Bz`,
+  the spherical components `Br, Bt, Bp` (G), plus `mask` (1 = valid) and
+  `region` (-1 star, 0 corona, 1 inner waist, 2 outside `R_ss`);
+- `FieldData` stores `star_centers`, `star_radii`, `source_surface_radius` and
+  `r_min` (in $R_\odot$);
+- points inside the stars or outside the source surface keep their coordinates
+  but have NaN field values and `mask = 0`; threshold on `mask` (or NaN) to show
+  only the solution domain;
+- a `.json` sidecar with the same metadata (grid, centres/radii, units, config)
+  is written next to the `.vts` file.
+
+In ParaView, use `B` for streamlines, colour by `Br`, and place spheres at
+`star_centers` / `star_radii`.
+
 ## Method
 
 In a current-free corona, $\nabla\times\mathbf B=0$ and $\nabla\cdot\mathbf B=0$ give

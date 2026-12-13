@@ -118,6 +118,25 @@ render_scene(field, lines, "fig01.png",
 `field.field_magnitude(points)`（或 `field.field`）在任意网格上取值后自行
 `pcolormesh` / `contourf` 即可。
 
+### 导出给 ParaView
+
+`export_vts` 把解域内的三维场写成 VTK StructuredGrid（`.vts`）文件，ParaView 可直接打开：
+
+```python
+from binarypfss import export_vts
+
+export_vts(field, "field.vts", spacing=0.1)   # 默认覆盖 [-R_ss, R_ss]^3
+```
+
+- 每个格点含矢量 `B` 与 `Bx, By, Bz`、球坐标分量 `Br, Bt, Bp`（G），以及
+  `mask`（1 = 有效）与 `region`（-1 星内 / 0 日冕 / 1 腰区 / 2 源面外）；
+- FieldData 带两颗星的 `star_centers`、`star_radii`、`source_surface_radius`、`r_min`（$R_\odot$）；
+- 星内与源面外的点保留坐标、场值为 NaN 且 `mask = 0`，用 Threshold 过滤 `mask`（或 NaN）即可只显示解域；
+- 同目录自动生成同名 `.json` 元数据（网格、星心/半径、单位、配置）。
+
+ParaView 中可用 `B` 追踪 streamline、按 `Br` 上色；星体可用 Sphere source 按
+`star_centers` / `star_radii` 放置。
+
 ## 原理
 
 无电流日冕中 $\nabla\times\mathbf B=0$、$\nabla\cdot\mathbf B=0$，故
